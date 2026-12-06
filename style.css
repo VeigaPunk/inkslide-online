@@ -86,6 +86,7 @@ circle.fill{stroke:none}
 #stage[data-coach="0"] #coach::after{right:-20px;border-left:11px solid var(--ink)}
 #stage[data-coach="1"] #coach::after{left:-20px;border-right:11px solid var(--ink)}
 #coach-close{position:absolute;right:3px;top:3px;width:22px;height:22px;padding:0;display:grid;place-items:center;border:0;border-radius:4px;background:none}
+#coach-close::before{content:"";position:absolute;inset:-9px}
 #coach-close:hover{background:#ffd0a6}
 #coach-close .ico{width:13px;height:13px;stroke-width:3}
 @keyframes coach{50%{transform:rotate(-1.2deg) translateY(-3px)}}
@@ -126,7 +127,7 @@ circle.fill{stroke:none}
 #title-best{margin:0;align-self:flex-start;padding:4px 10px;border:2px dashed #1d234066;border-radius:6px;font-size:13px;background:#fffaf0aa}
 #title-best:empty{display:none}
 /* a quiet link to the Android app page: pencil-grey small caps in the corner of the page, never a button */
-#app-link{position:absolute;left:70px;bottom:14px;padding:6px 2px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--graphite);text-decoration:none}
+#app-link{position:absolute;left:66px;bottom:8px;padding:12px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--graphite);text-decoration:none}
 #app-link:hover,#app-link:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 .modal{left:50%;top:50%;transform:translate(-50%,-50%);max-height:520px;overflow:auto;animation:slidein .22s cubic-bezier(.2,.9,.3,1.3)}
@@ -269,6 +270,10 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 .gal .acts button.load{flex:1;background:var(--ink);color:var(--paper)}
 .gal .acts button.load:hover{background:var(--ink2)}
 .gal .acts button.del:hover{color:var(--bad)}
+/* a saved card has four actions: Load takes its own row so none of them is squeezed */
+.gal.saved .acts{flex-wrap:wrap}
+.gal.saved .acts button{flex:1}
+.gal.saved .acts button.load{flex:1 0 100%}
 
 /* toast */
 #toast{position:absolute;left:50%;top:14px;z-index:9;transform:translate(-50%,calc(-100% - 24px)) rotate(-1deg);max-width:620px;padding:10px 16px;background:var(--ink);color:var(--paper);border-radius:8px;box-shadow:4px 4px 0 #0005;font-size:14px;text-align:center;overflow-wrap:anywhere;transition:transform .28s cubic-bezier(.2,.9,.3,1.4);pointer-events:none}
@@ -289,19 +294,19 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 
 /* phone landscape: bigger touch targets, icon-only tool tabs */
 @media (max-height:480px){
-  #palette{width:126px}
+  #palette{width:134px}
   #tools,#types{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  .tab,.swatch{height:48px;grid-template-columns:1fr;justify-items:center;padding:0;border-radius:8px;border-left-width:3px}
+  .tab,.swatch{height:54px;grid-template-columns:1fr;justify-items:center;padding:0;border-radius:8px;border-left-width:3px}
   .tab span,.tab kbd,.swatch span,.swatch kbd{display:none}
   .tab .ico{width:24px;height:24px}
   .swatch i{width:30px}
   .tab.on,.swatch.on{border-left-width:3px;padding:0;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow),inset 0 -5px 0 var(--speed)}
   .tab.on:active,.swatch.on:active{transform:translate(2px,2px)}
-  #edit-actions .mini{height:48px}
+  #edit-actions .mini{height:54px}
   #edit-actions .ico{width:22px;height:22px}
   #side{width:178px}
   #stage[data-mode=edit][data-coach="0"] #coach{right:202px}
-  #stage[data-mode=edit][data-coach="1"] #coach{left:158px}
+  #stage[data-mode=edit][data-coach="1"] #coach{left:166px}
   #side .pill{height:44px;font-size:14px}
   #side .pill .ico{width:20px;height:20px}
   #ride-bar .mini{height:46px;font-size:14px}
@@ -309,7 +314,10 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
   #ride-title{bottom:68px}
   #mute{width:46px;height:46px}
   #status{font-size:14px;max-width:calc(100% - 80px)}
-  .gal .acts button{height:32px;min-width:32px}
+  .gal .acts button{height:40px;min-width:32px}
+  .title-buttons .pill{height:46px}
+  .modal .pill{height:44px}
+  .modal .mini{width:44px;height:44px}
 }
 /* touch screens: no key caps or keyboard-only lines; the touch lines show instead */
 .touch-only{display:none}

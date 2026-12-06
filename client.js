@@ -33,18 +33,44 @@ const MAX_PX = Math.sqrt(6e6 / (W * H));
 // fill-bound and it is undone for good. Off under automation (captures must not change resolution mid-run)
 // unless ?res=auto; ?res=fixed turns it off anywhere.
 const res = { q: 1, auto: params.get('res') === 'auto' || (!navigator.webdriver && params.get('res') !== 'fixed'), n: 0, sum: 0, t0: 0, slow: 0, fast: 0, hold: 0, trial: null };
-let S = 1, dpr = 1, px = 1;
+// Prompts name what the player has: keys and clicks with a mouse, taps on a touch screen (style.css switches its key
+// hints on the same (hover: none) query).
+const touchUi = matchMedia('(hover: none)');
+let S = 1, dpr = 1, px = 1, fit = 1;
+// A soft keyboard that shrinks the view (the Android app, some mobile browsers) would scale the page down to a strip
+// nobody can read. While a text field in a dialog has focus on a touch screen, the page keeps the size it had in the
+// last roomy view and slides up instead, so the dialog (or, when that is taller than what is left, its field) shows.
+const FIELD = '.modal input,.modal textarea';
+const roomy = { vw: 0, vh: 0 };
+let slid = false;
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  S = Math.min(vw / W, vh / H); dpr = Math.min(devicePixelRatio || 1, 2);
+  fit = Math.min(vw / W, vh / H); dpr = Math.min(devicePixelRatio || 1, 2);
+  const field = touchUi.matches && document.activeElement?.matches?.(FIELD) ? document.activeElement : null;
+  slid = !!field && vw === roomy.vw && vh < roomy.vh * 0.8;
+  if (!slid) { roomy.vw = vw; roomy.vh = vh; }
+  S = slid ? Math.min(roomy.vw / W, roomy.vh / H) : fit;
   const full = Math.min(S * dpr, MAX_PX);
   px = Math.min(full, Math.max(1, full * res.q));
-  const ox = (vw - W * S) / 2, oy = (vh - H * S) / 2;
+  const ox = (vw - W * S) / 2;
+  let oy = (vh - H * S) / 2;
+  if (slid) {
+    // stage px of an element's top and bottom, read through the transform that is still in place
+    const box = stage.getBoundingClientRect(), k = H / box.height;
+    const span = el => { const r = el.getBoundingClientRect(); return [(r.top - box.top) * k, (r.bottom - box.top) * k]; };
+    const [m0, m1] = span(field.closest('.modal')), [f0, f1] = span(field), room = vh / S;
+    const top = m1 - m0 <= room ? (m0 + m1 - room) / 2 : Math.max(m0, Math.min(m1 - room, (f0 + f1 - room) / 2));
+    oy = -Math.max(0, Math.min(H - room, top)) * S;
+  }
   stage.style.transform = `translate(${ox}px,${oy}px) scale(${S})`;
   Object.assign(canvas.style, { left: ox + 'px', top: oy + 'px', width: W * S + 'px', height: H * S + 'px' });
-  canvas.width = Math.round(W * px); canvas.height = Math.round(H * px);
+  const cw = Math.round(W * px), ch = Math.round(H * px);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
 }
 addEventListener('resize', layout); layout();
+// moving between two fields with the keyboard up, and leaving a field while it stays up
+addEventListener('focusin', e => { if (slid && e.target.matches?.(FIELD)) layout(); });
+addEventListener('focusout', () => { if (slid) setTimeout(layout, 300); });
 // Frame intervals (ms) for getStats percentiles, and the governor's one-second windows.
 const frameMs = new Float32Array(240);
 let frameN = 0;
@@ -343,9 +369,6 @@ function syncRideButtons() {
 }
 
 // ---------- status line ----------
-// Prompts name what the player has: keys and clicks with a mouse, taps on a touch screen (style.css switches its key
-// hints on the same (hover: none) query).
-const touchUi = matchMedia('(hover: none)');
 const TOOL_HINT = { pencil: 'Drag to draw freehand', line: 'Drag a straight line, Shift snaps the angle', eraser: 'Drag over lines to rub them out', start: 'Click or drag to place the start', flag: 'Click to plant the flag, drag it to move, click it to remove', pan: 'Drag to move the page, pinch or wheel to zoom' };
 const TOOL_HINT_TOUCH = { line: 'Drag a straight line', start: 'Tap or drag to place the start', flag: 'Tap to plant the flag, drag it to move, tap it to remove', pan: 'Drag to move the page, pinch to zoom' };
 const toolHint = t => (touchUi.matches && TOOL_HINT_TOUCH[t]) || TOOL_HINT[t];
@@ -363,6 +386,7 @@ function refreshStatus() {
 
 // ---------- pointer input ----------
 let pointer = null;          // the one pointer that draws or pans: { id, pan, lx, ly, cam, wx, wy }
+const TOUCH_REACH = 1.6;     // a fingertip hides its target: the eraser and the endpoint magnet reach this much further
 const touches = new Map();   // fingers on the canvas: id -> [lx, ly]
 let pinch = null;            // two-finger zoom + pan: { d, mx, my }
 let spaceHeld = false, shiftHeld = false;
@@ -421,6 +445,7 @@ canvas.addEventListener('pointerdown', e => {
   if (mode === 'ride' || e.button === 1 || e.button === 2 || spaceHeld || editor.tool === 'pan') { beginPan(e.pointerId, lx, ly); e.preventDefault(); return; }
   const [wx, wy] = toWorld(editCam, lx, ly);
   pointer = { id: e.pointerId, pan: false, lx, ly, cam: editCam, wx, wy };
+  editor.setReach(e.pointerType === 'touch' ? TOUCH_REACH : 1);
   const did = editor.down(wx, wy, editCam.zoom);
   if (did === 'start' || did === 'flag') audio.sfx('tool');
   else if (did === 'blocked') { audio.sfx('error'); toast('Keep the flag at least 100 units away from the start.', true); }
@@ -444,7 +469,7 @@ canvas.addEventListener('pointermove', e => {
       did = editor.move(pointer.wx, pointer.wy, editCam.zoom) || did;
     }
     if (did === 'draw') audio.sfx('draw'); else if (did === 'erase') audio.sfx('erase');
-  } else if (mode === 'edit' && e.pointerType !== 'touch') { const [wx, wy] = toWorld(editCam, lx, ly); editor.hover(wx, wy, editCam.zoom); }
+  } else if (mode === 'edit' && e.pointerType !== 'touch') { const [wx, wy] = toWorld(editCam, lx, ly); editor.setReach(1); editor.hover(wx, wy, editCam.zoom); }
 });
 function endPointer(e) {
   if (endTouch(e)) return;
@@ -534,10 +559,8 @@ for (const b of document.querySelectorAll('button[data-type]')) b.addEventListen
 on('undo', () => editor.undo() && audio.sfx('tool'));
 on('redo', () => editor.redo() && audio.sfx('tool'));
 on('fit', () => { fitCamera(); audio.sfx('click'); });
-on('clear', () => {
-  if (!editor.track.segs.length) return;
-  if (confirm('Clear every line on the page? (Undo brings them back.)')) { editor.clear(); audio.sfx('erase'); toast(touchUi.matches ? 'Page cleared. Undo brings it back.' : 'Page cleared. Ctrl+Z to undo.'); }
-});
+on('clear', () => { if (editor.track.segs.length) { audio.sfx('card'); showModal('clear-ask'); } });
+on('clear-ok', () => { closeModal(); editor.clear(); audio.sfx('erase'); toast(touchUi.matches ? 'Page cleared. Undo brings it back.' : 'Page cleared. Ctrl+Z to undo.'); });
 on('ride', () => startRide());
 on('stop', () => toEdit());
 on('pause', togglePause);
@@ -596,10 +619,10 @@ function scanPaste() {
   $('paste-ride').disabled = $('paste-ok').disabled = !res?.ok;
   $('paste-feedback').hidden = !res || res.ok;
   $('paste-fallback').hidden = true;
-  fillPaste(p);
+  fillPaste(p); if (slid) layout();   // the dialog grew or shrank around its box
   // lint comes with a ride report, so it waits until the text settles
   clearTimeout(lintTimer);
-  if (res) lintTimer = setTimeout(() => { if (pasted === p) { p.lint = D.report(text).lint; fillPaste(p); } }, 250);
+  if (res) lintTimer = setTimeout(() => { if (pasted === p) { p.lint = D.report(text).lint; fillPaste(p); if (slid) layout(); } }, 250);
 }
 function openPaste() { showModal('paste'); pasted.raw = null; scanPaste(); $('paste-text').focus(); }
 function loadPasted(andRide) {
@@ -720,7 +743,7 @@ let acc = 0, last = -1, fps = 60, fpsN = 0, fpsT = performance.now(), realTime =
 const rideRate = () => ride.paused ? 0 : ride.slow ? SLOW_MO : 1;
 function frame(now) {
   // devicePixelRatio can change without a resize event (zoom, moving screens, headless capture)
-  if (Math.min(devicePixelRatio || 1, 2) !== dpr || Math.min(innerWidth / W, innerHeight / H) !== S) layout();
+  if (Math.min(devicePixelRatio || 1, 2) !== dpr || Math.min(innerWidth / W, innerHeight / H) !== fit) layout();
   // a gap longer than a hitch (hidden tab, sleep, debugger) resumes where it stopped instead of fast-forwarding
   const gap = last < 0 ? STEP : now - last; last = now;
   const dt = gap > 100 ? STEP : Math.max(0, gap);

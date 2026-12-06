@@ -7,6 +7,7 @@ const MAX_UNDO = 120;
 const FLAG_GAP = 100;   // logic.js rejects a flag closer than this to the start
 const MAX_SEG = 3000;   // logic.js segment length cap
 const SNAP_PX = 10;     // endpoint magnet radius, screen px
+const ERASER_PX = 14;   // eraser radius, screen px
 const TOL_PX = 0.6;     // freehand simplification: max drift of the hand path from a committed line, screen px
 const MIN_PX = 5;       // shortest freehand line, screen px
 const r1 = v => Math.round(v * 10) / 10;
@@ -19,7 +20,8 @@ export function createEditor({ sheet, maxLines, onChange, onLimit }) {
     stroke: null,          // active gesture
     cursor: null,          // { x, y } world
     zoom: 1,
-    eraserRadius: 14,
+    eraserRadius: ERASER_PX,
+    reach: 1,              // 1 for a mouse or pen; larger for a finger, which covers what it aims at
   };
 
   function blank() { return { name: 'Untitled', author: '', start: [160, 300, 2, 0], flag: null, segs: [] }; }
@@ -36,7 +38,7 @@ export function createEditor({ sheet, maxLines, onChange, onLimit }) {
   // Nearest existing endpoint within the magnet radius, returned exactly as stored so joints have no seam.
   function snapPoint(x, y, zoom, skip = 0) {
     const segs = ed.track.segs, n = segs.length - skip;
-    let best = null, bd = (SNAP_PX / zoom) ** 2;
+    let best = null, bd = (SNAP_PX * ed.reach / zoom) ** 2;
     for (let i = 0; i < n; i++) {
       const s = segs[i];
       for (let k = 0; k < 4; k += 2) { const d = (s[k] - x) ** 2 + (s[k + 1] - y) ** 2; if (d < bd) { bd = d; best = [s[k], s[k + 1]]; } }
@@ -105,6 +107,8 @@ export function createEditor({ sheet, maxLines, onChange, onLimit }) {
     setTool(t) { if (TOOLS.includes(t)) ed.tool = t; },
     setType(i) { if (i >= 0 && i <= 2) ed.type = i; },
 
+    // How far the eraser and the endpoint magnet reach, as a multiple of their mouse sizes.
+    setReach(k) { ed.reach = k; ed.eraserRadius = ERASER_PX * k; },
     // zoom: current camera zoom, so stroke sampling, magnets and eraser size stay constant on screen
     down(x, y, zoom) {
       ed.cursor = { x, y }; ed.zoom = zoom;

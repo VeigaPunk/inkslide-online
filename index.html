@@ -2,6 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Inkslide</title>
+<meta name="description" content="Draw a track on notebook paper and watch Pip, an ink-blot otter on a copper tea tray, slide down it. Free to play in the browser.">
+<meta name="theme-color" content="#2b211c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Inkslide">
+<meta property="og:description" content="Draw a track on notebook paper and watch Pip, an ink-blot otter on a copper tea tray, slide down it.">
+<meta property="og:url" content="https://veigapunk.github.io/inkslide-online/">
+<meta property="og:image" content="https://veigapunk.github.io/inkslide-online/docs/inkslide-ride.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f1e3'/%3E%3Cpath d='M3 24 Q14 10 29 20' stroke='%231d2340' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%231d2340'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css"></head>
 <body>
@@ -109,7 +117,7 @@
     <div class="cols">
       <div>
         <h3>Draw</h3>
-        <p><b>Pencil</b> draws freehand, <b>Line</b> draws straight lines (hold Shift to snap), <b>Eraser</b> rubs lines out. Move the blue <b>Start</b> tab and plant the <b>Flag</b>.</p>
+        <p><b>Pencil</b> draws freehand, <b>Line</b> draws straight lines<span class="no-touch"> (hold Shift to snap)</span>, <b>Eraser</b> rubs lines out. Move the blue <b>Start</b> tab and plant the <b>Flag</b>.</p>
         <p><span class="chip ink">Ink</span> is solid. <span class="chip speed">Speed</span> lines push Pip along. <span class="chip pencil">Pencil</span> lines are scenery: Pip passes straight through them.</p>
         <p class="no-touch">Pan with right-drag, middle-drag, the arrow keys or by holding Space. Zoom with the wheel. Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
         <p class="touch-only">One finger draws with the picked tool. Two fingers pinch to zoom and drag to move the page.</p>
@@ -155,6 +163,13 @@
       <button id="gal-paste" class="pill"><svg class="ico"><use href="#i-paste"/></svg>Paste text</button>
       <button class="mini" data-close aria-label="Close" title="Close (Esc)"><svg class="ico"><use href="#i-close"/></svg></button></header>
     <div id="gallery-list"></div>
+  </section>
+
+  <!-- clear the page -->
+  <section id="clear-ask" class="modal card-paper small" role="dialog" aria-modal="true" aria-labelledby="clear-h" hidden>
+    <h2 id="clear-h">Clear the page?</h2>
+    <p>Every line and the flag come off the page. Undo brings them back.</p>
+    <div class="row"><button id="clear-ok" class="big">Clear<svg class="ico"><use href="#i-trash"/></svg></button><button class="pill" data-close>Keep it</button></div>
   </section>
 
   <!-- save dialog -->

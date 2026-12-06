@@ -25,6 +25,11 @@
 # inkslide.apk, downloadable from
 # https://github.com/VeigaPunk/inkslide-online/releases/latest/download/inkslide.apk
 #
+# Release notes: what the app is, how to install it and how to check the download. When
+# android/release-notes/<versionName>.md exists (a short list of what changed for a player),
+# it leads the notes under "What's new". GitHub shows every line break of release notes, so
+# each paragraph below is one line.
+#
 # Needs: git, gh logged in, unzip, sha256sum, Android build-tools (apksigner, aapt2) and
 # JDK 17+ (JAVA_HOME, default /usr/lib/jvm/java-21-openjdk).
 set -eu
@@ -151,38 +156,33 @@ fi
 size=$(wc -c < "$apk")
 sha=$(sha256sum "$apk" | cut -d' ' -f1)
 notes=$tmp/notes.md
-cat > "$notes" <<EOF
-# Inkslide $version
+whatsnew=$root/android/release-notes/$version.md
+if [ -f "$whatsnew" ]; then
+  { echo "## What's new in $version"; echo; cat "$whatsnew"; echo; } > "$notes"
+else
+  : > "$notes"
+fi
+cat >> "$notes" <<EOF
+Inkslide is a track toy on notebook paper: draw lines with your finger and watch Pip, an ink-blot otter on a copper tea tray, slide down them. Nobody steers, and the same track always gives the same ride.
 
-Inkslide is a track toy on notebook paper: draw lines with your finger and watch Pip, an
-ink-blot otter on a copper tea tray, slide down them. The same track always gives the same ride.
-
-The app is the whole game, offline, full-screen in landscape. The same game plays in the browser:
-https://veigapunk.github.io/inkslide-online/
-
-Requires Android 8.0 or later.
+The app is the whole game, offline and full-screen in landscape, for Android 8.0 or later. It never goes online, and its only permission is vibration. The same game plays in the browser at https://veigapunk.github.io/inkslide-online/
 
 ## Install
 
-1. Download inkslide.apk on the phone:
-   https://github.com/$repo/releases/latest/download/inkslide.apk
-2. Open the downloaded file.
-3. When Android asks, allow your browser or file app to install unknown apps.
+1. On the phone, download **inkslide.apk** from the assets below, or with this link: https://github.com/$repo/releases/download/$tag/inkslide.apk
+2. Your browser may warn that this kind of file can harm your device; it says that about any app from outside the Play Store. Choose to keep it, then open the file.
+3. If Android says your browser is not allowed to install apps, open the settings it offers, turn on "Allow from this source" and go back.
 4. Tap Install.
 
-Updates install over an existing copy because they are signed with the same key; there is no
-need to uninstall the old version first, and your drafts, gallery and stamps stay.
+To update, install the new APK over the old one. There is no need to uninstall first: every release is signed with the same key, and your drafts, gallery and stamps stay.
 
-Copy link in the app copies a link to the website, so anyone can open your track in a browser.
-Save .txt and Open .txt use Android's file picker.
-
-## Verify the download
+## Check the download
 
 - Version: $version (version code $version_code)
-- File SHA-256: $sha
-- Signing certificate SHA-256: $expected_cert
+- File SHA-256: \`$sha\`
+- Signing certificate SHA-256: \`$expected_cert\`
 
-A file with this SHA-256 and this signing certificate is the build published here.
+\`sha256sum inkslide.apk\` prints the first, and \`apksigner verify --print-certs inkslide.apk\` (from the Android SDK) prints the second. A file with both values is the build published here.
 EOF
 
 if [ -n "$dry_run" ]; then
