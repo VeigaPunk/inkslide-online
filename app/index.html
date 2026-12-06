@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inkslide for Android</title>
+<meta name="description" content="Download Inkslide for Android: draw a track on notebook paper and watch Pip the ink-blot otter slide it. The whole game, offline, full-screen.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f1e3'/%3E%3Cpath d='M3 24 Q14 10 29 20' stroke='%231d2340' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%231d2340'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="sheet">
+  <header class="masthead">
+    <h1>Inkslide</h1>
+    <p class="tagline">for Android</p>
+  </header>
+
+  <section id="get" class="card">
+    <h2>The Android app</h2>
+    <p>Draw a track on notebook paper with your finger and watch Pip, an ink-blot otter on a copper tea tray, slide down it. Nobody steers: the same track always gives the same ride, so the track is the whole game.</p>
+    <p>The app is the whole game, offline and full-screen in landscape. Your drafts, gallery and challenge stamps stay on the phone. Copy link gives a link to the website, so anyone can ride your track in a browser; Save .txt and Open .txt use Android's file picker.</p>
+    <p class="download-row"><a id="download" class="btn big" href="https://github.com/VeigaPunk/inkslide-online/releases/latest/download/inkslide.apk">Download the APK</a></p>
+    <p class="small">Needs Android 8.0 or later. Free, from the game's public GitHub releases.</p>
+  </section>
+
+  <section id="install" class="card">
+    <h2>Installing</h2>
+    <ol>
+      <li>Tap Download. Your browser may warn that the file can harm your device: the app is not from the Play Store, so Android treats it as unknown; keep it.</li>
+      <li>Open inkslide.apk from the download notification or your Downloads.</li>
+      <li>If Android says your browser is not allowed to install apps, open the settings it offers, turn on Allow from this source, go back and tap Install.</li>
+      <li>Open Inkslide from your apps.</li>
+    </ol>
+    <p>To update, download the latest APK and install it over the old one; your tracks and stamps stay.</p>
+  </section>
+
+  <section id="check" class="card">
+    <h2>Checking the download</h2>
+    <p>Every release is signed with the same key. Its signing certificate SHA-256 is:</p>
+    <code id="cert"><span>c32042e9d9a18e448287114518ab2678</span><span>f27fdeae073926e1c6aa206d058175b8</span></code>
+    <p>With the Android SDK: <code class="cmd">apksigner verify --print-certs inkslide.apk</code> prints it as the "certificate SHA-256 digest".</p>
+    <p>Android also refuses to install an update signed with any other key.</p>
+  </section>
+
+  <nav class="foot" aria-label="Inkslide links">
+    <a href="../">&lsaquo; Back to the game</a>
+    <a href="https://github.com/VeigaPunk/inkslide-online/releases">All releases</a>
+  </nav>
+</main>
+</body>
+</html>

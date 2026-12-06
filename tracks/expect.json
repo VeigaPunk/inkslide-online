@@ -1,0 +1,12 @@
+{
+  "01-loop.txt": { "reason": "flag", "minLoops": 1 },
+  "02-gap.txt": { "reason": "flag", "minGaps": 1 },
+  "03-speed.txt": { "reason": "flag" },
+  "04-finish.txt": { "reason": "flag" },
+  "05-crash.txt": { "reason": "crash" },
+  "06-stall.txt": { "reason": "stall" },
+  "07-long-haul.txt": { "challenge": "long-haul" },
+  "08-fifty-flag.txt": { "challenge": "fifty-flag", "reason": "flag" },
+  "09-pencil-gallery.txt": { "challenge": "pencil-gallery" },
+  "10-teapot-loop.txt": { "challenge": "loop-and-leap", "reason": "flag" }
+}

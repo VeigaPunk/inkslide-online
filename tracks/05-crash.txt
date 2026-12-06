@@ -1,0 +1,31 @@
+inkslide 1
+name Do Not Drop
+author inkslide
+# Pip takes the shortcut off a high ledge into a long fall onto flat ink.
+# Falling that far, the tray tips over in the air and Pip lands head first: the summary
+# reads crash, "head hit ink 1500 1900 4400 1900". Follow a drawn slope down next time. Gravity always wins.
+start 700 380 3 0
+
+# The ledge: a gentle slope and a flat shelf that just stops.
+ink 250 330 1200 456
+ink 1200 456 1780 456
+
+# The floor, about 1450 units below the shelf.
+ink 1500 1900 4400 1900
+
+# Pencil: a warning sign, the dotted fall line and an X where Pip lands.
+pencil 1880 456 1880 350
+pencil 1810 350 1950 350
+pencil 1810 350 1810 394
+pencil 1950 350 1950 394
+pencil 1810 394 1950 394
+pencil 1876 362 1876 382
+pencil 1878 387 1879 389
+pencil 1822 470 1822 601.08
+pencil 1822 708.33 1822 839.42
+pencil 1822 946.67 1822 1077.75
+pencil 1822 1185 1822 1316.08
+pencil 1822 1423.33 1822 1554.42
+pencil 1822 1661.67 1822 1792.75
+pencil 2278 1855 2338 1915
+pencil 2338 1855 2278 1915

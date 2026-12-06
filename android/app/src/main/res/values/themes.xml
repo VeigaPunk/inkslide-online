@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="desk">#FF2B211C</color>
+    <color name="ink">#FF1D2340</color>
+    <color name="paper">#FFF6F1E3</color>
+    <color name="speed">#FFFF7A1A</color>
+
+    <!-- The walnut desk from the first frame: the window shows it until the page paints. -->
+    <style name="Theme.Inkslide" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/desk</item>
+        <item name="android:colorBackground">@color/desk</item>
+        <item name="android:colorPrimary">@color/ink</item>
+        <item name="android:colorAccent">@color/speed</item>
+        <item name="android:statusBarColor">@color/desk</item>
+        <item name="android:navigationBarColor">@color/desk</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+    </style>
+</resources>

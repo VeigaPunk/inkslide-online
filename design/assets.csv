@@ -1,0 +1,12 @@
+asset,role,source,provider,license,cost,status,fallback,notes
+paper-sheet,background,procedural canvas (src/render.js),procedural (user scope),original,0,shipped,n/a,ruled notebook sheet + walnut desk
+pip-otter-tray,hero,procedural canvas (src/render.js),procedural (user scope),original,0,shipped,n/a,ink-blot otter on copper tea tray with teacup; posed from 4 physics points
+lines-ink-speed-pencil,track,procedural canvas (src/render.js),procedural (user scope),original,0,shipped,n/a,three line styles
+flag-start-markers,signal,procedural canvas (src/render.js),procedural (user scope),original,0,shipped,n/a,
+effects,feedback,procedural canvas (src/render.js),procedural (user scope),original,0,shipped,n/a,ink splats; speed streaks; confetti
+ui-panels-cards,interface,CSS (style.css),procedural (user scope),original,0,shipped,n/a,paper-cut panels; index-card stat card; stamps
+sfx-all,audio,Web Audio synthesis (src/audio.js),procedural (user scope),original,0,shipped,n/a,19 named sfx
+music-loop,audio,Web Audio synthesis (src/audio.js),procedural (user scope),original,0,shipped,n/a,short looping desk tune
+launcher-icon,android icon,vector XML (android/app/src/main/res/drawable/ic_launcher_*.xml),procedural (user scope),original,0,shipped,n/a,adaptive icon: ruled notebook sheet; Pip on his tray riding an ink line with a highlighter bleed; monochrome silhouette for themed icons
+app-page,site page,HTML + CSS (app/),procedural (user scope),original,0,shipped,n/a,Android download page in the notebook look; no scripts
+androidx-webkit,android library,androidx.webkit:webkit 1.18.0 (Google Maven),third party,Apache-2.0,0,shipped,n/a,compiled into the APK (WebViewAssetLoader); redistributable under its license

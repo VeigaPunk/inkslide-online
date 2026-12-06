@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A drawn track and Pip, the ink-blot otter, sliding it on his copper tea tray (design/style.md). All of it sits
+         inside the 66-unit safe circle, so every launcher mask keeps the whole picture. -->
+    <!-- Highlighter speed bleed under the run-out. -->
+    <path android:pathData="M60,73.5 Q74,72 86,58" android:strokeColor="#A6FF7A1A" android:strokeWidth="8" android:strokeLineCap="round" />
+    <!-- The ink line: one swoop down the page and up again. -->
+    <path android:pathData="M22,46 Q50,86 86,58" android:strokeColor="#FF1D2340" android:strokeWidth="5" android:strokeLineCap="round" />
+    <path android:pathData="M27,50.5 Q33,57 38,61" android:strokeColor="#59FFFFFF" android:strokeWidth="1.3" android:strokeLineCap="round" />
+    <!-- Pip on the tray, tilted with the slope at the point he rides (42.6, 65.7). -->
+    <group android:rotation="27.7" android:pivotX="42.6" android:pivotY="65.7">
+        <!-- tail curl -->
+        <path android:pathData="M34.5,57 Q28,58 28.5,52.5 Q29,49.5 32,50" android:strokeColor="#FF1D2340" android:strokeWidth="2.6" android:strokeLineCap="round" />
+        <!-- body: an ink blot with two ears -->
+        <path android:pathData="M33.6,51.5 A9,9 0 1 0 51.6,51.5 A9,9 0 1 0 33.6,51.5 Z" android:fillColor="#FF1D2340" />
+        <path android:pathData="M33.9,44 A2.7,2.7 0 1 0 39.3,44 A2.7,2.7 0 1 0 33.9,44 Z M45.9,44 A2.7,2.7 0 1 0 51.3,44 A2.7,2.7 0 1 0 45.9,44 Z" android:fillColor="#FF1D2340" />
+        <!-- cream muzzle, nose and eyes -->
+        <path android:pathData="M41.5,54.2 A4.6,3.3 0 1 0 50.7,54.2 A4.6,3.3 0 1 0 41.5,54.2 Z" android:fillColor="#FFF6F1E3" />
+        <path android:pathData="M45.1,52.6 A1.3,1.1 0 1 0 47.7,52.6 A1.3,1.1 0 1 0 45.1,52.6 Z" android:fillColor="#FF1D2340" />
+        <path android:pathData="M38.6,48.8 A1.6,1.6 0 1 0 41.8,48.8 A1.6,1.6 0 1 0 38.6,48.8 Z M45.6,48.8 A1.6,1.6 0 1 0 48.8,48.8 A1.6,1.6 0 1 0 45.6,48.8 Z" android:fillColor="#FFFFFAF0" />
+        <!-- the teacup, white with a blue band -->
+        <path android:pathData="M51.4,54.6 H57.4 L56.6,60.4 H52.2 Z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF1D2340" android:strokeWidth="1.2" android:strokeLineJoin="round" />
+        <path android:pathData="M51.7,56.6 H57.1" android:strokeColor="#FF4C7BC4" android:strokeWidth="1.1" />
+        <!-- copper tray: rim and face, inked outline -->
+        <path android:pathData="M31,60.2 H54.2 Q55.4,60.2 55,61.4 L54.4,62.8 H30.8 L30.2,61.4 Q29.8,60.2 31,60.2 Z" android:fillColor="#FFC9853C" android:strokeColor="#FF1D2340" android:strokeWidth="1.4" android:strokeLineJoin="round" />
+        <path android:pathData="M32.2,61.2 H52.8" android:strokeColor="#FFE8B36A" android:strokeWidth="0.9" android:strokeLineCap="round" />
+    </group>
+</vector>

@@ -1,0 +1,62 @@
+/* Inkslide for Android: one ruled notebook sheet on the walnut desk, in the game's stationery look (design/style.md):
+   cream paper, pale blue rules, the red margin line, blue-black ink, highlighter orange, paper-cut cards. */
+:root {
+  --ink: #1d2340; --ink2: #2c3560; --paper: #f6f1e3; --paper2: #fffaf0; --card: #fffdf7; --rule: #b9cfe9;
+  --margin: #e58b86; --speed: #ff7a1a; --graphite: #5d636f; --shadow: #1d234055;
+  --face: "Trebuchet MS", "Verdana", "Segoe UI", sans-serif;
+  --line: 28px;
+}
+* { box-sizing: border-box; }
+html { background: #1f1713; }
+body { margin: 0; min-height: 100vh; color: var(--ink); font: 400 16px/var(--line) var(--face); overflow-wrap: break-word;
+  background: radial-gradient(circle at 50% 30%, #3a2c25, #1f1713 80%) fixed; -webkit-text-size-adjust: 100%; }
+
+/* The sheet: ruled every line height, a red margin down the left, soft paper shadow. */
+.sheet { position: relative; width: min(100% - 20px, 680px); margin: clamp(10px, 4vw, 40px) auto calc(clamp(10px, 4vw, 40px) + env(safe-area-inset-bottom));
+  padding: clamp(20px, 5vw, 40px) clamp(16px, 5vw, 44px) clamp(20px, 5vw, 36px) clamp(40px, 9vw, 78px);
+  display: flex; flex-direction: column; gap: 22px; border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0 14px / 100% calc(100% - 14px) no-repeat, var(--paper);
+  box-shadow: 0 10px 40px #000a; }
+.sheet::before { content: ''; position: absolute; top: 0; bottom: 0; left: clamp(26px, 6.5vw, 58px); width: 2px; background: var(--margin); opacity: .8; }
+
+/* ---------- masthead: the title as on the game's title screen ---------- */
+.masthead { padding-top: 4px; }
+h1 { margin: 0; font: 900 clamp(48px, 15vw, 84px)/.95 var(--face); letter-spacing: -.02em; color: var(--ink);
+  text-shadow: 4px 4px 0 var(--speed); transform: rotate(-4deg); transform-origin: left bottom; }
+.tagline { margin: 14px 0 0; font: 700 clamp(17px, 4.5vw, 21px)/1.3 var(--face); }
+
+/* ---------- index cards: paper cut-outs with a red header rule ---------- */
+.card { position: relative; padding: clamp(14px, 4vw, 22px); border: 3px solid var(--ink); border-radius: 8px; background: var(--card);
+  box-shadow: 4px 4px 0 var(--shadow); }
+.card > :last-child { margin-bottom: 0; }
+h2 { margin: 0 0 12px; padding-bottom: 6px; font: 900 clamp(21px, 5vw, 26px)/1.2 var(--face); border-bottom: 2px solid var(--margin); }
+p { margin: 0 0 .8em; }
+.small { font-size: 14px; line-height: 1.5; color: var(--graphite); }
+ol { margin: 0 0 1em; padding-left: 1.4em; }
+li { margin: 0 0 .7em; padding-left: 2px; line-height: 1.5; }
+li::marker { color: var(--speed); font-weight: 900; }
+code { font: 700 .92em ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
+.cmd { display: inline-block; max-width: 100%; padding: 1px 6px; border-radius: 4px; background: #ffe1c7; overflow-wrap: anywhere; line-height: 1.5; }
+
+/* ---------- links and the download button (the game's .big button) ---------- */
+a { color: var(--ink2); text-decoration-color: var(--speed); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--speed); outline-offset: 2px; }
+.download-row { margin: 18px 0 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 52px; padding: 8px 22px;
+  border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: var(--paper); font: 700 21px/1.2 var(--face);
+  text-decoration: none; box-shadow: 3px 3px 0 var(--shadow), 0 0 0 0 #ff7a1a55; touch-action: manipulation;
+  transition: transform .07s, box-shadow .07s, background .1s; }
+.btn:hover { background: var(--ink2); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.btn.big { animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: 3px 3px 0 var(--shadow), 0 0 0 6px #ff7a1a55; } }
+
+/* ---------- the certificate: two halves that wrap cleanly on a phone ---------- */
+#cert { display: flex; flex-wrap: wrap; gap: 0 1ch; margin: 0 0 .9em; padding: 8px 10px; border: 2px dashed #1d234066; border-radius: 6px;
+  background: var(--paper2); font-size: clamp(11px, 3vw, 15px); line-height: 1.6; letter-spacing: .02em; }
+
+/* ---------- footer links ---------- */
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; font-weight: 700; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) { .btn.big { animation: none; } .btn { transition: none; } }

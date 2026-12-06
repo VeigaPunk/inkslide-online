@@ -1,0 +1,32 @@
+inkslide 1
+name The Teapot Loop
+author inkslide
+# Pip hops a gap, rolls down to a teapot and rides once round inside it,
+# then drops out through the open side, which counts as a second gap. Loop and Leap.
+# Written with the three shapes: polylines, one ink arc for the loop, curves for the landing.
+start 200 180
+
+# Run-in and the hop: off the lip at (1000, 500), onto a curve that falls the way Pip flies.
+ink 190 200 600 450 800 500 1000 500
+ink curve 1250 600 1400 690 1650 720
+
+# The descent: a curve rounds the crest, then a polyline levels out 130 left of the loop centre.
+ink curve 1650 720 2100 720 2400 900
+ink 2400 900 2800 1100 3000 1180 3200 1200
+
+# The loop: radius 100 round (3330, 1115), open at the lower left.
+ink arc 3330 1115 100 90 -205
+
+# The catch: steep, then level, out to the flag.
+ink 3250 1415 3370 1640 3430 1730 3500 1770 3580 1780 4500 1780
+flag 4300 1762
+
+# Pencil: the teapot (body, lid, knob, spout, handle) and a cup by the flag.
+pencil arc 3330 1115 175 0 360
+pencil 3232 970 3428 970
+pencil curve 3250 970 3330 900 3410 970
+pencil arc 3330 935 15 180 360
+pencil 3170 1060 3070 1000 3030 920 3010 930 3050 1050 3160 1140
+pencil arc 3490 1115 70 -80 80
+pencil 4380 1700 4390 1760 4450 1760 4460 1700 4380 1700
+pencil curve 4460 1715 4495 1730 4458 1745
