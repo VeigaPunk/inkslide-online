@@ -19,8 +19,24 @@ const SLOW_MO = 0.25;                 // slow-motion speed factor
 const KEY = k => 'arcade.inkslide.' + k;
 const store = {
   get(k, d) { try { const v = localStorage.getItem(KEY(k)); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(KEY(k), JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem(KEY(k), JSON.stringify(v)); return true; } catch { return false; } },
 };
+// Stored values parse as JSON but may have the wrong shape (corruption or an older version): never trust their types.
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const BEST_FIELDS = ['time', 'distance', 'topSpeed', 'airtime', 'loops', 'gaps', 'lines'];
+function readBest() {
+  const b = store.get('best', null);
+  if (!isObj(b)) return null;
+  const out = {};
+  for (const k of BEST_FIELDS) if (Number.isFinite(b[k]) && b[k] >= 0) out[k] = b[k];
+  return Object.keys(out).length ? out : null;
+}
+const STAMP_IDS = new Set(CHALLENGES.map(c => c.id));
+const readStamps = () => {
+  const s = store.get('stamps', []);
+  return Array.isArray(s) ? [...new Set(s.filter(id => STAMP_IDS.has(id)))] : [];
+};
+const readTracks = () => { const t = store.get('tracks', {}); return isObj(t) ? t : {}; };
 
 // ---------- stage: fixed 960x540, scaled crisply and letterboxed ----------
 const stage = $('stage'), canvas = $('game'), g = canvas.getContext('2d');
@@ -63,6 +79,7 @@ function layout() {
     oy = -Math.max(0, Math.min(H - room, top)) * S;
   }
   stage.style.transform = `translate(${ox}px,${oy}px) scale(${S})`;
+  stage.style.setProperty('--s', S);
   Object.assign(canvas.style, { left: ox + 'px', top: oy + 'px', width: W * S + 'px', height: H * S + 'px' });
   const cw = Math.round(W * px), ch = Math.round(H * px);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
@@ -117,7 +134,12 @@ const editor = createEditor({
   onLimit() { toast(`The page holds at most ${MAX_LINES} lines.`, true); audio.sfx('error'); },
 });
 const trackText = () => L.serializeTrack(editor.track);
-function saveDraft() { draftTimer = 0; store.set('draft', trackText()); }
+let draftWarned = false;
+function saveDraft() {
+  draftTimer = 0;
+  if (store.set('draft', trackText())) draftWarned = false;
+  else if (!draftWarned) { draftWarned = true; toast('Could not autosave your draft: browser storage is full or blocked. Use Save .txt to keep this track.', true, 5200); }
+}
 // A track link in the address bar (a shared link, or Copy link with the clipboard blocked) stops describing the
 // page as soon as the track changes, and must not win over the newer draft on a reload.
 const dropLink = () => { if (/[#&]track=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
@@ -195,7 +217,8 @@ function keepGhost() { if (ride && ride.rec.length > 8 && ride.lineage === linea
 // coach is gone for good. Save .txt and Copy link join the side column after the first ride, when there is a ride
 // worth keeping. Players with a best ride from before this coach skip it.
 const COACH = ['<b>Start here:</b> press <b>Ride</b> and watch Pip slide down the page.', '<b>Your turn:</b> draw a line with the <b>Pencil</b>, then press <b>Ride</b> again.'];
-let coach = store.get('coach', null) ?? (store.get('best', null) ? 2 : 0), coachEdited = false;
+const savedCoach = store.get('coach', null);
+let coach = savedCoach === 0 || savedCoach === 1 || savedCoach === 2 ? savedCoach : (readBest() ? 2 : 0), coachEdited = false;
 function setCoach(n) { coach = n; store.set('coach', n); syncCoach(); }
 function syncCoach() { stage.dataset.coach = coach; $('coach-text').innerHTML = COACH[coach] || ''; }
 syncCoach();
@@ -210,9 +233,9 @@ function trackKey(track) {
   return (h >>> 0).toString(36);
 }
 function recordTrack(track, summary, passed) {
-  const all = store.get('tracks', {}) || {}, k = trackKey(track), was = all[k];
+  const all = readTracks(), k = trackKey(track), was = all[k];
   delete all[k];   // re-inserted last: the oldest records go first past the cap
-  all[k] = { f: was?.f || summary.end?.reason === 'flag' ? 1 : 0, c: Math.max(was?.c || 0, passed) };
+  all[k] = { f: was?.f || summary.end?.reason === 'flag' ? 1 : 0, c: Math.max(Number.isFinite(was?.c) ? was.c : 0, passed) };
   const keys = Object.keys(all);
   for (let i = 0; i < keys.length - 300; i++) delete all[keys[i]];
   store.set('tracks', all);
@@ -318,7 +341,7 @@ function onRideOver() {
   lastRide = L.summarize(r.state);
   // bests and stamps are kept the moment the ride ends (the beat can be paused or cut short); the card shows
   // this ride against the values from before it
-  const best = store.get('best', {}) || {}, stamps = store.get('stamps', []) || [];
+  const best = readBest() || {}, stamps = readStamps();
   r.before = { best, stamps };
   if (lastRide.end?.reason === 'invalid') return;
   const s = lastRide.stats;
@@ -546,8 +569,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { shiftHeld = e.shiftKey; if (e.code === 'Space') { spaceHeld = false; if (!pointer?.pan) stage.classList.remove('panning'); } });
 addEventListener('blur', () => { spaceHeld = false; shiftHeld = false; releasePointer(true); if (mode === 'ride' && ride && !ride.paused) togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'ride' && ride && !ride.paused) togglePause(); });
-addEventListener('pagehide', () => { if (draftTimer) { clearTimeout(draftTimer); saveDraft(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'ride' && ride && !ride.paused) togglePause(); if (draftTimer) { clearTimeout(draftTimer); draftTimer = 0; saveDraft(); } } });
+addEventListener('pagehide', () => { if (draftTimer) { clearTimeout(draftTimer); draftTimer = 0; saveDraft(); } });
 
 function pickTool(t) { editor.setTool(t); audio.sfx('tool'); refreshStatus(); }
 function pickType(i) { editor.setType(i); if (editor.tool !== 'pencil' && editor.tool !== 'line') editor.setTool('pencil'); audio.sfx('tool'); refreshStatus(); }
@@ -586,6 +609,36 @@ on('share-btn', async () => copyLink(trackText()));
 on('mute', () => setMuted(!audio.muted));
 on('start', () => play());
 
+// One yes/no dialog. onResult(ok) runs inside closeModal's callback, once the dialog has closed, so ok=false can
+// reopen the caller's list or form and ok=true can act straight away without closing a second time.
+let confirmResultCb = null, confirmYes = false;
+function askConfirm({ title, text, okLabel, onResult }) {
+  $('confirm-h').textContent = title;
+  $('confirm-msg').textContent = text;
+  $('confirm-ok').textContent = okLabel;
+  confirmResultCb = onResult; confirmYes = false;
+  showModal('confirm', () => {
+    const cb = confirmResultCb, ok = confirmYes;
+    confirmResultCb = null; confirmYes = false;
+    cb?.(ok);
+  });
+  $('confirm').querySelector('[data-close]').focus();
+}
+on('confirm-ok', () => { confirmYes = true; closeModal(); });
+
+// Ask before a user-initiated load replaces a drawing the player has edited (undoable edits) and that differs from
+// what is coming in. Boot, agent calls and internal reloads go through loadText directly and never prompt.
+function guardUnsaved(text, action, reopen, parsed) {
+  const res = parsed || L.parseTrack(text);
+  if (!res.ok || !editor.canUndo() || L.serializeTrack(res.track) === trackText()) { action(); return; }
+  askConfirm({
+    title: 'Replace your drawing?',
+    text: 'Loading this track replaces the drawing on the page. Your drawing and its Undo steps cannot be brought back.',
+    okLabel: 'Load track',
+    onResult(ok) { if (ok) action(); else reopen?.(); },
+  });
+}
+
 function setMuted(m) {
   audio.setMuted(m); store.set('muted', m);
   $('mute').classList.toggle('off', m); $('mute').setAttribute('aria-label', m ? 'Sound off' : 'Sound on');
@@ -595,8 +648,14 @@ function setMuted(m) {
 // Every way into the editor: from the title, or out of a ride, a card or a dialog through the same teardown.
 function showEditor() { if (mode === 'title') play(); else if (mode !== 'loading') toEdit(); }
 async function importFile(f) {
+  const fromModal = modalOpen();
   try {
-    if (loadText(await share.readTextFile(f)).ok) { showEditor(); toast(`Loaded “${editor.track.name}” by ${editor.track.author || 'unknown'}`); audio.sfx('card'); }
+    const raw = await share.readTextFile(f), res = L.parseTrack(raw);
+    if (!res.ok) { toast(`Could not load the track file: ${res.errors.slice(0, 2).map(e => `line ${e.line}: ${e.msg}`).join('; ')}`, true, 4200); audio.sfx('error'); return; }
+    guardUnsaved(raw, () => {
+      loadText(raw);
+      showEditor(); toast(`Loaded “${editor.track.name}” by ${editor.track.author || 'unknown'}`); audio.sfx('card');
+    }, () => { if (fromModal === 'gallery') openGallery(); else if (fromModal === 'paste') openPaste(); }, res);
   } catch (err) { toast(err.message, true); audio.sfx('error'); }
 }
 // A file opened from the paste dialog (or dropped on it) goes into its text box and gets the same checks as a paste.
@@ -611,27 +670,39 @@ addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files'))
 addEventListener('drop', e => { const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); if (mode !== 'loading') takeFile(f); });
 
 // ---------- paste: a track, or an agent's whole reply with the track somewhere in it ----------
+const EXTRACT_CAP = 262144; // never scan more than 256 KB for a track in a pasted reply or file
 let pasted = { raw: null }, lintTimer = 0;
+function clearPasteLint() { clearTimeout(lintTimer); lintTimer = 0; pasted = { raw: null }; }
+function showPaste() { showModal('paste', clearPasteLint); }
 function scanPaste() {
-  const raw = $('paste-text').value;
-  if (raw === pasted.raw) return;
-  const text = D.extractTrack(raw), res = text ? L.parseTrack(text) : null, p = pasted = { raw, text, res, lint: null };
+  const rawAll = $('paste-text').value;
+  if (rawAll === pasted.raw) return;
+  clearTimeout(lintTimer); lintTimer = 0;
+  const capped = rawAll.length > EXTRACT_CAP, raw = capped ? rawAll.slice(0, EXTRACT_CAP) : rawAll;
+  const text = D.extractTrack(raw), res = text ? L.parseTrack(text) : null, p = pasted = { raw: rawAll, text, res, lint: null, capped };
   $('paste-ride').disabled = $('paste-ok').disabled = !res?.ok;
   $('paste-feedback').hidden = !res || res.ok;
   $('paste-fallback').hidden = true;
   fillPaste(p); if (slid) layout();   // the dialog grew or shrank around its box
-  // lint comes with a ride report, so it waits until the text settles
-  clearTimeout(lintTimer);
-  if (res) lintTimer = setTimeout(() => { if (pasted === p) { p.lint = D.report(text).lint; fillPaste(p); if (slid) layout(); } }, 250);
+  // static lint only (no physics simulation); cancelled when the dialog closes or the text changes
+  if (res && modalOpen() === 'paste') lintTimer = setTimeout(() => {
+    lintTimer = 0;
+    if (pasted !== p || modalOpen() !== 'paste') return;
+    p.lint = D.lint(text).lint; fillPaste(p); if (slid) layout();
+  }, 250);
 }
-function openPaste() { showModal('paste'); pasted.raw = null; scanPaste(); $('paste-text').focus(); }
+function openPaste() { showPaste(); pasted.raw = null; scanPaste(); $('paste-text').focus(); }
 function loadPasted(andRide) {
-  scanPaste();
-  if (!pasted.res?.ok) { audio.sfx('error'); return; }
-  loadText(pasted.text, { agent: true });
-  if (andRide) { startRide(); return; }
-  showEditor();
-  toast(`Loaded “${editor.track.name}” (${editor.track.segs.length} lines). ${rideHint()}`); audio.sfx('card');
+  clearTimeout(lintTimer); lintTimer = 0;
+  const rawAll = $('paste-text').value, text = pasted.text && pasted.raw === rawAll ? pasted.text : D.extractTrack(rawAll.slice(0, EXTRACT_CAP));
+  const res = text ? L.parseTrack(text) : null;
+  if (!res?.ok) { audio.sfx('error'); return; }
+  guardUnsaved(text, () => {
+    loadText(text, { agent: true });
+    if (andRide) { startRide(); return; }
+    showEditor();
+    toast(`Loaded “${editor.track.name}” (${editor.track.segs.length} lines). ${rideHint()}`); audio.sfx('card');
+  }, openPaste, res);
 }
 $('paste-text').addEventListener('input', scanPaste);
 on('paste-ride', () => loadPasted(true));
@@ -666,42 +737,88 @@ async function copyLink(text) {
 }
 
 // ---------- save / gallery ----------
+const onSaveClose = () => { if (mode === 'card') toEdit(); };
+function showSave() { showModal('save', onSaveClose); }
 function openSave() {
+  const author = store.get('author', '');
   $('save-name').value = editor.track.name === 'Untitled' ? '' : editor.track.name;
-  $('save-author').value = editor.track.author || store.get('author', '');
-  showModal('save', () => { if (mode === 'card') toEdit(); });
+  $('save-author').value = editor.track.author || (typeof author === 'string' ? author : '');
+  showSave();
   $('save-name').focus();
 }
-on('save-ok', () => {
-  const name = $('save-name').value.trim().slice(0, 60) || 'Untitled', author = $('save-author').value.trim().slice(0, 60) || 'anonymous';
+const savedList = () => { const g = store.get('gallery', []); return Array.isArray(g) ? g.filter(t => isObj(t) && typeof t.key === 'string' && typeof t.name === 'string' && typeof t.author === 'string' && typeof t.text === 'string') : []; };
+// Returns true only if the gallery really reached localStorage. Identical earlier entries with the same name and
+// author are replaced; a different track with that name and author is only replaced after asking.
+function commitGallerySave(name, author, text) {
+  const saved = savedList().filter(t => !(t.name === name && t.author === author));
+  saved.unshift({ key: 's' + Date.now().toString(36), name, author, text });
+  if (!store.set('gallery', saved.slice(0, 60))) {
+    toast('Could not save to the gallery: browser storage is full or blocked. Delete a saved track or use Save .txt.', true, 5200);
+    audio.sfx('error');
+    return false;
+  }
   store.set('author', author);
   editor.setMeta(name, author);
-  const saved = store.get('gallery', []).filter(t => !(t.name === name && t.author === author));
-  saved.unshift({ key: 's' + Date.now().toString(36), name, author, text: trackText() });
-  store.set('gallery', saved.slice(0, 60));
-  closeModal(); toast(`Saved “${name}” by ${author} to the gallery.`); audio.sfx('copy');
+  return true;
+}
+function savedOk(name, author) { toast(`Saved “${name}” by ${author} to the gallery.`); audio.sfx('copy'); }
+on('save-ok', () => {
+  const name = $('save-name').value.trim().slice(0, 60) || 'Untitled', author = $('save-author').value.trim().slice(0, 60) || 'anonymous';
+  const text = L.serializeTrack({ ...editor.track, name, author }), clash = savedList().find(t => t.name === name && t.author === author);
+  if (clash && clash.text !== text) {
+    askConfirm({
+      title: 'Replace saved track?',
+      text: `Your gallery already has a different track named “${name}” by ${author}. Replace it with this one, or cancel and pick another name.`,
+      okLabel: 'Replace',
+      onResult(ok) {
+        if (ok) { if (commitGallerySave(name, author, text)) { closeModal(); savedOk(name, author); } else { showSave(); $('save-ok').focus(); } }
+        else { showSave(); $('save-name').focus(); $('save-name').select(); }
+      },
+    });
+    return;
+  }
+  if (commitGallerySave(name, author, text)) { closeModal(); savedOk(name, author); }
 });
 $('save').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) $('save-ok').click(); });
 
 let bundled = [];
 function galleryEntries() {
-  const out = [], recs = store.get('tracks', {}) || {};
-  for (const t of store.get('gallery', [])) { const r = L.parseTrack(t.text); if (r.ok) out.push({ key: t.key, kind: 'saved', track: r.track, text: t.text, rec: recs[trackKey(r.track)] }); }
-  for (const t of bundled) { const r = L.parseTrack(t.text); if (r.ok) out.push({ key: t.id, kind: 'bundled', track: r.track, text: t.text, rec: recs[trackKey(r.track)], start: /finish/.test(t.id) }); }
+  const out = [], recs = readTracks(), recOf = k => { const r = recs[k]; return isObj(r) ? { f: r.f ? 1 : 0, c: Number.isFinite(r.c) ? r.c : 0 } : undefined; };
+  for (const t of savedList()) { const r = L.parseTrack(t.text); if (r.ok) out.push({ key: t.key, kind: 'saved', track: r.track, text: t.text, rec: recOf(trackKey(r.track)) }); }
+  for (const t of bundled) { const r = L.parseTrack(t.text); if (r.ok) out.push({ key: t.id, kind: 'bundled', track: r.track, text: t.text, rec: recOf(trackKey(r.track)), start: /finish/.test(t.id) }); }
   return out;
 }
 function drawThumb(cv, track) { const c = cv.getContext('2d'); renderer.drawThumb(c, track, cv.width, cv.height); }
+function focusGalleryCard(key, cls) {
+  const cards = [...$('gallery-list').querySelectorAll('.gal')], c = cards.find(el => el.dataset.key === key) || cards[0];
+  (c?.querySelector(`.${cls}`) || c?.querySelector('.load') || $('gallery')).focus({ preventScroll: true });
+}
 const galleryHandlers = {
-  load(e) { loadText(e.text); showEditor(); toast(`Loaded “${e.track.name}” by ${e.track.author || 'unknown'}. ${rideHint()}`); audio.sfx('tool'); },
+  load(e) {
+    guardUnsaved(e.text, () => {
+      loadText(e.text); showEditor(); toast(`Loaded “${e.track.name}” by ${e.track.author || 'unknown'}. ${rideHint()}`); audio.sfx('tool');
+    }, () => { openGallery(); focusGalleryCard(e.key, 'load'); });
+  },
   txt(e) { share.downloadText(share.fileName(e.track), e.text); audio.sfx('copy'); },
   link(e) { copyLink(e.text); },
-  // focus stays where the card was: on the next card, the previous one, or the dialog
+  // confirm first; on confirm, focus stays where the card was (next card, previous one, or the dialog)
   del(e) {
     const at = [...$('gallery-list').querySelectorAll('.gal')].findIndex(c => c.dataset.key === e.key);
-    store.set('gallery', store.get('gallery', []).filter(t => t.key !== e.key));
-    fillGallery(galleryEntries(), drawThumb, galleryHandlers); audio.sfx('erase');
-    const cards = $('gallery-list').querySelectorAll('.gal'), c = cards[at] || cards[at - 1];
-    (c?.querySelector('.del') || c?.querySelector('.load') || $('gallery')).focus();
+    askConfirm({
+      title: 'Delete saved track?',
+      text: `Delete “${e.track.name}” by ${e.track.author || 'unknown'} from your gallery? This cannot be undone.`,
+      okLabel: 'Delete',
+      onResult(ok) {
+        if (!ok) { openGallery(); focusGalleryCard(e.key, 'del'); return; }
+        if (!store.set('gallery', savedList().filter(t => t.key !== e.key))) {
+          toast('Could not delete from the gallery: browser storage is full or blocked.', true);
+          openGallery(); focusGalleryCard(e.key, 'del'); return;
+        }
+        openGallery(); audio.sfx('erase');
+        const cards = $('gallery-list').querySelectorAll('.gal'), c = cards[at] || cards[at - 1];
+        (c?.querySelector('.del') || c?.querySelector('.load') || $('gallery')).focus({ preventScroll: true });
+      },
+    });
   },
 };
 function openGallery() {
@@ -712,16 +829,16 @@ function openGallery() {
 
 // ---------- brief your agent ----------
 const brief = id => agentBrief(id, { author: 'your-model-name' });
-fillBriefList(async id => {
+const setBriefPick = fillBriefList(async id => {
   const card = CHALLENGES.find(c => c.id === id);
-  for (const li of $('brief-list').children) li.classList.toggle('picked', li.dataset.id === id);
   $('brief-next').hidden = false; $('brief-paste').className = 'big';
   if (await copyOut(brief(id), 'brief-fallback', `Copied! The brief for “${card.title}” is on your clipboard. Paste it into your agent's chat.`)) $('brief-paste').focus();
 });
 function openBrief() {
   $('brief-fallback').hidden = $('brief-next').hidden = true; $('brief-paste').className = 'pill';
-  for (const li of $('brief-list').children) li.classList.remove('picked');
+  setBriefPick(null);
   audio.sfx('card'); showModal('brief', () => { if (mode === 'card') toEdit(); });
+  $('brief-list').querySelector('li')?.focus({ preventScroll: true });
 }
 on('brief-paste', () => openPaste());
 
@@ -998,28 +1115,64 @@ window.inkslide = Object.freeze({
 });
 
 // ---------- boot: short preloader, then title ----------
+const HAS_TRACK_HASH = /[#&]track=[zp][A-Za-z0-9_-]+/;
+const sharedToast = () => touchUi.matches ? 'Shared track loaded. Press Play, then Ride.' : 'Shared track loaded. Press Play, then Enter to ride.';
+function sharedError(res, text) {
+  const why = text == null ? 'the link is too large or damaged' : res.errors.slice(0, 2).map(e => `line ${e.line}: ${e.msg}`).join('; ');
+  toast(`Shared track could not be loaded (${why}). Your drawing was not changed.`, true, 5200);
+  audio.sfx('error');
+}
+let bootDone = false, bootHash = location.hash, hashToken = 0;
+// A pasted track link into the address bar of an open tab is same-document navigation: only a hashchange tells us.
+addEventListener('hashchange', async () => {
+  if (!bootDone) return;
+  const hash = location.hash;
+  if (!HAS_TRACK_HASH.test(hash)) return;
+  const token = ++hashToken;
+  const text = await share.hashToTrack(hash);
+  if (token !== hashToken || location.hash !== hash) return;
+  const res = text != null ? L.parseTrack(text) : null;
+  if (!res?.ok) { sharedError(res, text); return; }
+  const fromModal = modalOpen();
+  guardUnsaved(text, () => { loadText(text, { quiet: true }); showEditor(); toast(sharedToast()); audio.sfx('card'); },
+    () => { if (fromModal === 'card') showCard(); else if (fromModal === 'gallery') openGallery(); else if (fromModal) showModal(fromModal); }, res);
+});
 (async () => {
   const bar = $('loader-bar');
   const stepTo = p => { bar.style.width = p + '%'; return new Promise(r => setTimeout(r, 70)); };
-  await stepTo(25);
-  try { bundled = (await import('./src/tracks.js')).TRACKS || []; } catch { bundled = []; }
-  await stepTo(55);
-  const shared = await share.hashToTrack(location.hash);
-  const draft = store.get('draft', null);
-  if (!(shared && loadText(shared, { quiet: true }).ok) && !(draft && loadText(draft, { quiet: true }).ok)) {
-    const starter = bundled.find(t => /finish/.test(t.id))?.text || ref0();
-    loadText(starter, { quiet: true });
+  try {
+    await stepTo(25);
+    try { bundled = (await import('./src/tracks.js')).TRACKS || []; } catch { bundled = []; }
+    await stepTo(55);
+    const shared = HAS_TRACK_HASH.test(bootHash) ? await share.hashToTrack(bootHash) : null;
+    const sharedRes = shared != null ? L.parseTrack(shared) : null;
+    const sharedLoaded = !!(sharedRes?.ok && loadText(shared, { quiet: true }).ok);
+    const draft = store.get('draft', null);
+    if (!sharedLoaded && !(typeof draft === 'string' && draft && loadText(draft, { quiet: true }).ok)) {
+      const starter = bundled.find(t => /finish/.test(t.id))?.text || ref0();
+      loadText(starter, { quiet: true });
+    }
+    await stepTo(85);
+    setMuted(!!store.get('muted', false));
+    const best = readBest(), stamps = readStamps();
+    $('title-best').textContent = best?.time > 0 ? `Best ride ${best.time.toFixed(1)} s · ${stamps.length}/${CHALLENGES.length} challenge stamps` : '';
+    await stepTo(100);
+    $('loader').classList.add('done');
+    setMode('title');
+    $('start').disabled = false;
+    if (sharedLoaded) toast(sharedToast());
+    else if (HAS_TRACK_HASH.test(bootHash)) sharedError(sharedRes, shared);
+    bootDone = true;
+    if (location.hash !== bootHash) dispatchEvent(new HashChangeEvent('hashchange'));
+    if (new URLSearchParams(location.search).has('autostart')) play();
+  } catch (err) {
+    console.error(err);
+  } finally {
+    $('loader').classList.add('done');
+    if (mode === 'loading') setMode('title');
+    $('start').disabled = false;
+    bootDone = true;
   }
-  await stepTo(85);
-  setMuted(!!store.get('muted', false));
-  const best = store.get('best', null), stamps = store.get('stamps', []);
-  $('title-best').textContent = best?.time > 0 ? `Best ride ${best.time.toFixed(1)} s · ${stamps.length}/${CHALLENGES.length} challenge stamps` : '';
-  await stepTo(100);
-  $('loader').classList.add('done');
-  setMode('title');
-  $('start').disabled = false;
-  if (shared) toast(touchUi.matches ? 'Shared track loaded. Press Play, then Ride.' : 'Shared track loaded. Press Play, then Enter to ride.');
-  if (new URLSearchParams(location.search).has('autostart')) play();
 })();
 const ref0 = () => L.REFERENCE_TRACK || 'inkslide 1\nname Blank Page\nstart 160 300';
 requestAnimationFrame(frame);

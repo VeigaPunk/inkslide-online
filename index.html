@@ -172,6 +172,13 @@
     <div class="row"><button id="clear-ok" class="big">Clear<svg class="ico"><use href="#i-trash"/></svg></button><button class="pill" data-close>Keep it</button></div>
   </section>
 
+  <!-- yes/no confirmation for deleting or replacing work -->
+  <section id="confirm" class="modal card-paper small" role="dialog" aria-modal="true" aria-labelledby="confirm-h" hidden>
+    <h2 id="confirm-h">Are you sure?</h2>
+    <p id="confirm-msg"></p>
+    <div class="row"><button id="confirm-ok" class="big">OK</button><button class="pill" data-close>Cancel</button></div>
+  </section>
+
   <!-- save dialog -->
   <section id="save" class="modal card-paper small" role="dialog" aria-modal="true" aria-labelledby="save-h" hidden>
     <h2 id="save-h">Save to gallery</h2>
@@ -186,7 +193,7 @@
       <button id="paste-open" class="pill"><svg class="ico"><use href="#i-open"/></svg>Open .txt file</button>
       <button class="mini" data-close aria-label="Close" title="Close (Esc)"><svg class="ico"><use href="#i-close"/></svg></button></header>
     <p>Paste a track, or your agent's whole reply: the track is picked out of the text around it.</p>
-    <textarea id="paste-text" spellcheck="false" aria-label="Track or agent reply" placeholder="inkslide 1&#10;name My Track&#10;author me&#10;start 160 300&#10;ink 100 340 900 600"></textarea>
+    <textarea id="paste-text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Track or agent reply" placeholder="inkslide 1&#10;name My Track&#10;author me&#10;start 160 300&#10;ink 100 340 900 600"></textarea>
     <div id="paste-found" aria-live="polite"></div>
     <textarea id="paste-fallback" readonly hidden aria-label="Feedback for your agent"></textarea>
     <div class="row"><button id="paste-ride" class="big" disabled>Load and ride<svg class="ico"><use href="#i-play"/></svg></button><button id="paste-ok" class="pill" disabled>Load</button><span class="grow"></span>
@@ -199,7 +206,7 @@
     <p>Pick a challenge. The prompt with the track format, the physics rules and that card is copied for you to paste into any AI agent.</p>
     <ul id="brief-list" class="challenges pick"></ul>
     <p id="brief-next" hidden><b>Next:</b> paste it into your agent's chat. When it replies, press <b>Paste the reply</b>, paste all of it and ride. The result card then copies feedback for the agent's next try.</p>
-    <textarea id="brief-fallback" readonly hidden aria-label="Agent prompt"></textarea>
+    <textarea id="brief-fallback" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" readonly hidden aria-label="Agent prompt"></textarea>
     <div class="row"><button id="brief-paste" class="pill"><svg class="ico"><use href="#i-paste"/></svg>Paste the reply</button><button class="pill" data-close>Close</button></div>
   </section>
 

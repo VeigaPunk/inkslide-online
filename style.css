@@ -1,5 +1,5 @@
 /* Inkslide — stationery desk toy. Fixed 960x540 stage, scaled by client.js (transform), letterboxed on the desk. */
-:root{--ink:#1d2340;--ink2:#2c3560;--paper:#f6f1e3;--paper2:#fffaf0;--card:#fffdf7;--rule:#b9cfe9;--margin:#e58b86;--speed:#ff7a1a;--graphite:#7d838f;--desk:#2b211c;--pass:#2f8f4e;--bad:#b3261e;--shadow:#1d234055;
+:root{--ink:#1d2340;--ink2:#2c3560;--paper:#f6f1e3;--paper2:#fffaf0;--card:#fffdf7;--rule:#b9cfe9;--margin:#e58b86;--speed:#ff7a1a;--graphite:#7d838f;--desk:#2b211c;--pass:#2f8f4e;--pass-ink:#1f6b38;--bad:#b3261e;--shadow:#1d234055;
   --face:"Trebuchet MS","Verdana","Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--desk);color:var(--ink);font:700 14px/1.3 var(--face);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -154,7 +154,7 @@ circle.fill{stroke:none}
 header.row{margin:0 0 10px}header.row h2{margin:0}
 .close{margin-top:12px}
 .chip{padding:0 6px;border-radius:4px;color:#fff;background:var(--ink)}
-.chip.speed{background:var(--speed)}.chip.pencil{background:var(--graphite)}
+.chip.speed{background:var(--speed);color:var(--ink)}.chip.pencil{background:var(--graphite)}
 code{font:600 12px/1 ui-monospace,monospace;background:#e9e2cf;padding:1px 4px;border-radius:3px}
 label{display:block;margin:8px 0;font-size:13px}
 input{display:block;width:100%;margin-top:4px;padding:7px 9px;font:600 15px var(--face);color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:6px;user-select:text;-webkit-user-select:text}
@@ -178,7 +178,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 #card-stats dd small{font-size:11px;opacity:.6}
 #card-stats .best dt{opacity:1;color:#9a4a12}
 #card-stats .best dd{color:#c2520a}
-#card-stats .best-flag{display:inline-block;margin-left:5px;padding:2px 4px 1px;background:var(--speed);color:#fff;border-radius:3px;font-size:9px;letter-spacing:.06em;transform:rotate(-6deg);animation:sticker .35s .9s cubic-bezier(.3,1.6,.5,1) both}
+#card-stats .best-flag{display:inline-block;margin-left:5px;padding:2px 4px 1px;background:var(--speed);color:var(--ink);border-radius:3px;font-size:9px;letter-spacing:.06em;transform:rotate(-6deg);animation:sticker .35s .9s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes sticker{from{transform:rotate(-6deg) scale(0);opacity:0}}
 #card[data-end=invalid] #card-stats{display:none}
 #card[data-end=invalid] #card-rank{display:none}
@@ -187,19 +187,19 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 #card h3{height:26px;margin:0;padding-top:9px;font-size:12px;line-height:1;opacity:.75}
 #card-tally{float:right;font-size:11px;letter-spacing:.02em;text-transform:none}
 #card-challenges li.next{border-style:dashed;border-color:var(--speed);background:#fff7ee}
-#card-challenges li.next::before{content:"NEXT UP";position:absolute;right:8px;top:-8px;padding:2px 4px 1px;background:var(--speed);color:#fff;border-radius:3px;font-size:8.5px;letter-spacing:.08em}
+#card-challenges li.next::before{content:"NEXT UP";position:absolute;right:8px;top:-8px;padding:2px 4px 1px;background:var(--speed);color:var(--ink);border-radius:3px;font-size:8.5px;letter-spacing:.08em}
 .challenges{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .challenges li{position:relative;padding:6px 66px 6px 10px;border:2px solid var(--ink);border-radius:6px;background:#fffaf0}
 .challenges li b{display:block;font-size:14px}
 .challenges li span{display:block;font:500 11px/1.25 var(--face);opacity:.8}
 #card-challenges li:has(.pass){background:#f2fbf3;border-color:var(--pass)}
-.stamp{position:absolute;right:6px;top:50%;transform:translateY(-50%) rotate(-12deg);padding:2px 6px;border:2.5px solid currentColor;border-radius:5px;font:900 13px/1 var(--face);letter-spacing:.06em;color:#9aa0aa}
-.stamp.pass{color:var(--pass);animation:stamp .4s cubic-bezier(.3,1.6,.5,1) both}
-.stamp.new::after{content:"NEW";position:absolute;right:-10px;top:-13px;padding:2px 3px;background:var(--speed);color:#fff;border-radius:3px;font-size:9px;transform:rotate(16deg)}
+.stamp{position:absolute;right:6px;top:50%;transform:translateY(-50%) rotate(-12deg);padding:2px 6px;border:2.5px solid currentColor;border-radius:5px;font:900 13px/1 var(--face);letter-spacing:.06em;color:#5d636f}
+.stamp.pass{color:var(--pass-ink);animation:stamp .4s cubic-bezier(.3,1.6,.5,1) both}
+.stamp.new::after{content:"NEW";position:absolute;right:-10px;top:-13px;padding:2px 3px;background:var(--speed);color:var(--ink);border-radius:3px;font-size:9px;transform:rotate(16deg)}
 @keyframes stamp{from{transform:translateY(-50%) rotate(-12deg) scale(2.4);opacity:0}}
-.stamp.rank{top:16px;right:22px;padding:5px 10px 6px;border:3px double currentColor;transform:rotate(7deg);font-size:19px;color:var(--margin);background:#fffdf7cc;text-align:center;text-transform:uppercase;animation:rank .45s .85s cubic-bezier(.3,1.6,.5,1) both}
+.stamp.rank{top:16px;right:22px;padding:5px 10px 6px;border:3px double currentColor;transform:rotate(7deg);font-size:19px;color:#9a4a12;background:#fffdf7cc;text-align:center;text-transform:uppercase;animation:rank .45s .85s cubic-bezier(.3,1.6,.5,1) both}
 .stamp.rank small{display:block;margin-bottom:3px;font-size:9px;letter-spacing:.2em}
-.stamp.rank[data-tier="3"],.stamp.rank[data-tier="4"]{color:var(--pass)}
+.stamp.rank[data-tier="3"],.stamp.rank[data-tier="4"]{color:var(--pass-ink)}
 @keyframes rank{from{transform:rotate(7deg) scale(2.6);opacity:0}}
 .card-buttons{display:flex;gap:8px;margin-top:14px;align-items:center}
 .card-buttons .big{min-width:0;height:46px;padding:0 16px;font-size:18px}
@@ -227,7 +227,7 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 #paste-found i{display:inline-block;min-width:46px;margin-right:7px;padding:2px 5px 1px;border-radius:3px;background:var(--graphite);color:#fff;font:900 9px/1.2 var(--face);letter-spacing:.08em;text-align:center;text-transform:uppercase;vertical-align:1px}
 #paste-found .ok i{background:var(--pass)}
 #paste-found .bad i,#paste-found .error i{background:var(--bad)}
-#paste-found .warn i{background:var(--speed)}
+#paste-found .warn i{background:var(--speed);color:var(--ink)}
 #paste-found ul{list-style:none;margin:0;padding:0;font:600 12px/1.5 ui-monospace,monospace}
 #paste-found li{padding-left:53px;text-indent:-53px}
 #paste-found li i{text-indent:0}
@@ -258,10 +258,10 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 .gal b{display:block;margin:5px 0 0;padding-bottom:1px;border-bottom:2px solid #e58b8699;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gal small{display:block;margin-top:2px;font-size:10.5px;font-weight:500;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gal .tag{position:absolute;right:9px;top:9px;padding:2px 5px 1px;border-radius:3px;background:#fffaf0e6;border:1.5px solid #1d234055;font-size:8.5px;text-transform:uppercase;letter-spacing:.08em}
-.gal.saved .tag{background:var(--speed);border-color:var(--speed);color:#fff}
-.gal .tag.start{background:var(--speed);border-color:var(--speed);color:#fff}
+.gal.saved .tag{background:var(--speed);border-color:var(--speed);color:var(--ink)}
+.gal .tag.start{background:var(--speed);border-color:var(--speed);color:var(--ink)}
 .gal .mark{position:absolute;left:11px;top:11px;padding:2px 5px 1px;border:2px solid currentColor;border-radius:4px;background:#fffaf0e6;color:#6b7280;font:900 9px/1.2 var(--face);font-style:normal;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-7deg)}
-.gal .mark.flag{color:var(--pass)}
+.gal .mark.flag{color:var(--pass-ink)}
 .gal .acts{display:flex;gap:5px;margin-top:6px}
 .gal .acts button{height:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:5px;background:var(--paper2);font-size:12px}
 .gal .acts button:hover{background:#fff}
@@ -292,32 +292,55 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--speed);outlin
 }
 @keyframes turn{0%,25%{transform:none}55%,85%{transform:rotate(-90deg)}100%{transform:none}}
 
-/* phone landscape: bigger touch targets, icon-only tool tabs */
+/* phone landscape: touch targets of at least 48 CSS px despite the stage scale (--s set by layout()),
+   with compact 3-column tool rows and a 3-column gallery so every row still fits inside the 960x540 stage */
 @media (max-height:480px){
-  #palette{width:134px}
-  #tools,#types{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  .tab,.swatch{height:54px;grid-template-columns:1fr;justify-items:center;padding:0;border-radius:8px;border-left-width:3px}
+  #stage{--t:max(54px, calc(48.5px / var(--s, 1)));--tw:calc(48.5px / var(--s, 1))}
+  #palette{width:264px;max-height:calc(100% - 64px);gap:8px;overflow:auto}
+  #tools,#types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tab,.swatch{height:auto;min-height:var(--t);min-width:var(--tw);grid-template-columns:1fr;justify-items:center;padding:0;border-radius:8px;border-left-width:3px}
   .tab span,.tab kbd,.swatch span,.swatch kbd{display:none}
   .tab .ico{width:24px;height:24px}
   .swatch i{width:30px}
   .tab.on,.swatch.on{border-left-width:3px;padding:0;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow),inset 0 -5px 0 var(--speed)}
   .tab.on:active,.swatch.on:active{transform:translate(2px,2px)}
-  #edit-actions .mini{height:54px}
+  #types,#edit-actions{padding-top:8px}
+  #edit-actions{gap:8px}
+  #edit-actions .mini{height:auto;min-height:var(--t);min-width:0}
   #edit-actions .ico{width:22px;height:22px}
-  #side{width:178px}
-  #stage[data-mode=edit][data-coach="0"] #coach{right:202px}
-  #stage[data-mode=edit][data-coach="1"] #coach{left:166px}
-  #side .pill{height:44px;font-size:14px}
+  #side{width:196px;max-height:calc(100% - 24px - var(--t));gap:8px;overflow-y:auto}
+  #side .big{height:auto;min-height:var(--t)}
+  #side .pill{height:auto;min-height:var(--t);font-size:14px}
   #side .pill .ico{width:20px;height:20px}
-  #ride-bar .mini{height:46px;font-size:14px}
+  #stage[data-mode=edit][data-coach="0"] #coach{right:220px}
+  #stage[data-mode=edit][data-coach="1"] #coach{left:290px}
+  #ride-bar{gap:8px}
+  #ride-bar .mini{height:auto;min-height:var(--t);font-size:14px}
   #ride-bar .ico{width:20px;height:20px}
-  #ride-title{bottom:68px}
-  #mute{width:46px;height:46px}
-  #status{font-size:14px;max-width:calc(100% - 80px)}
-  .gal .acts button{height:40px;min-width:32px}
-  .title-buttons .pill{height:46px}
-  .modal .pill{height:44px}
-  .modal .mini{width:44px;height:44px}
+  #ride-title{bottom:calc(22px + var(--t))}
+  #mute{width:var(--t);height:var(--t)}
+  #status{font-size:14px;max-width:calc(100% - 112px)}
+  .gal .acts{gap:8px}
+  .gal .acts button{height:auto;min-height:var(--t);min-width:var(--tw)}
+  #gallery{height:524px}
+  #gallery-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .title-buttons .big,.title-buttons .pill{height:auto;min-height:var(--t)}
+  .modal{max-height:calc(100% - 16px)}
+  .modal .pill{height:auto;min-height:var(--t);min-width:var(--tw)}
+  .modal .big{height:auto;min-height:var(--t)}
+  .modal .mini{width:var(--t);height:var(--t)}
+  #paste-text{height:120px}
+  #paste-found{max-height:96px}
+  #card{padding-bottom:10px}
+  .index-card header{height:70px;padding-top:8px}
+  .index-card h2{font-size:24px}
+  #card-stats div{height:42px;padding-top:4px}
+  #card h3{height:20px;padding-top:4px}
+  #card .challenges{gap:4px}
+  #card .challenges li{padding:4px 52px 4px 8px}
+  .card-buttons,.card-agent{margin-top:8px}
+  .card-agent{padding-top:8px}
+  .card-buttons .big,.card-buttons .pill,.card-agent .pill{height:auto;min-height:var(--t)}
 }
 /* touch screens: no key caps or keyboard-only lines; the touch lines show instead */
 .touch-only{display:none}

@@ -315,6 +315,16 @@ function lintDuplicates(segs, segLines, add) {
 
 // ---------- report ----------
 
+// Static checks only, without simulating a ride: the paste box's lint matches report(text).lint exactly.
+export function lint(text) {
+  const parsed = parseTrack(text);
+  const lines = sourceLines(text);
+  const { start, flag } = parsed.track;
+  const startLine = statementLine(lines, 'start', start[0], start[1]);
+  const flagLine = flag ? statementLine(lines, 'flag', flag[0], flag[1]) : 0;
+  return { parsed, lint: lintTrack(parsed, lines, startLine, flagLine) };
+}
+
 export function report(text, { trace = 0 } = {}) {
   const every = trace >= 1 ? Math.floor(trace) : 0;
   const parsed = parseTrack(text);
@@ -965,8 +975,9 @@ export function toSvg(rep) {
 
 // ---------- reply extraction ----------
 
-const STATEMENT = /^(?:inkslide[ \t]+\d|(?:name|author)[ \t]+\S|(?:start|flag|ink|speed|pencil)[ \t]+(?:arc[ \t]|curve[ \t]|[-+.\d])|#)/;
-const START = /^[ \t]*start[ \t]+[-+.\d]/;
+// Keywords match case-insensitively so a capitalized keyword is still extracted and reported by parseTrack.
+const STATEMENT = /^(?:inkslide[ \t]+\d|(?:name|author)[ \t]+\S|(?:start|flag|ink|speed|pencil)[ \t]+(?:arc[ \t]|curve[ \t]|[-+.\d])|#)/i;
+const START = /^[ \t]*start[ \t]+[-+.\d]/i;
 const QUOTE = /^[ \t]*>[ \t]?/;
 const BULLET = /^[ \t]*(?:[-*+]|\d{1,3}[.)])[ \t]+/;
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
