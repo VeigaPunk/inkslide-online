@@ -32,6 +32,8 @@ import androidx.webkit.WebViewFeature;
 import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * One full-screen WebView showing the game's bundled web files at https://appassets.androidplatform.net/.
@@ -63,6 +65,8 @@ public final class MainActivity extends Activity {
     /** The track text waiting for the save picker to name a file. */
     private String pendingSave;
     private String pendingSaveName;
+    /** Serial background writer for Save .txt so a slow or cloud document provider never blocks the UI thread. */
+    private final ExecutorService saveExecutor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -193,7 +197,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    /** Save .txt: the system picker names the file, then the track text is written to it. Called on the UI thread. */
+    /** Save .txt: the system picker names the file, then the track text is written to it in the background. Called on the UI thread. */
     void saveText(String name, String text) {
         pendingSave = text;
         pendingSaveName = name;
@@ -223,13 +227,20 @@ public final class MainActivity extends Activity {
             pendingSave = pendingSaveName = null;
             Uri target = resultCode == RESULT_OK && data != null ? data.getData() : null;
             if (text == null || target == null) return;
-            try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
-                if (out == null) throw new java.io.IOException("no stream");
-                out.write(text.getBytes(StandardCharsets.UTF_8));
-                Toast.makeText(this, getString(R.string.saved, name), Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
-            }
+            saveExecutor.execute(() -> {
+                try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                    if (out == null) throw new java.io.IOException("no stream");
+                    out.write(text.getBytes(StandardCharsets.UTF_8));
+                } catch (Exception e) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+                    });
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) Toast.makeText(this, getString(R.string.saved, name), Toast.LENGTH_SHORT).show();
+                });
+            });
         }
     }
 
@@ -311,6 +322,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        saveExecutor.shutdown();
         if (pendingOpen != null) {
             pendingOpen.onReceiveValue(null);
             pendingOpen = null;

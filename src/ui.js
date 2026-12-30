@@ -27,7 +27,8 @@ export function closeModal() {
   if (!openModal) return;
   $(openModal).hidden = true; openModal = null;
   const cb = onModalClose, back = opener; onModalClose = null; opener = null; cb?.();
-  if (back?.isConnected && back.checkVisibility?.() && !back.disabled) back.focus({ preventScroll: true });
+  // A close handler may have opened the next modal (for example back to Gallery): never pull focus out of it.
+  if (!openModal && back?.isConnected && back.checkVisibility?.() && !back.disabled) back.focus({ preventScroll: true });
 }
 export const modalOpen = () => openModal;
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
@@ -97,22 +98,31 @@ export function fillCard(summary, best, stamps) {
 
 export function fillBriefList(onPick) {
   const ul = $('brief-list');
-  ul.innerHTML = CHALLENGES.map(c => `<li data-id="${c.id}" tabindex="0" role="button"><b>${esc(c.title)}</b><span>${esc(c.rule)}</span></li>`).join('');
-  ul.onclick = e => { const li = e.target.closest('li'); if (li) onPick(li.dataset.id); };
-  ul.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const li = e.target.closest('li'); if (li) { e.preventDefault(); onPick(li.dataset.id); } } };
+  ul.innerHTML = CHALLENGES.map(c => `<li data-id="${c.id}" tabindex="0" role="button" aria-pressed="false"><b>${esc(c.title)}</b><span>${esc(c.rule)}</span></li>`).join('');
+  const pick = id => {
+    for (const li of ul.children) {
+      const on = li.dataset.id === id;
+      li.classList.toggle('picked', on);
+      li.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
+  ul.onclick = e => { const li = e.target.closest('li'); if (li) { pick(li.dataset.id); onPick(li.dataset.id); } };
+  ul.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(li.dataset.id); onPick(li.dataset.id); } } };
+  return pick;
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // What the paste dialog found. raw: the pasted text; text: the track picked out of it ('' for none);
-// res: parseTrack(text); lint: report(text).lint, or null until it is ready.
-export function fillPaste({ raw, text, res, lint }) {
+// res: parseTrack(text); lint: D.lint(text).lint, or null until it is ready; capped: raw was cut for extraction.
+export function fillPaste({ raw, text, res, lint, capped }) {
   const box = $('paste-found');
-  if (!raw.trim()) { box.innerHTML = ''; return; }
-  if (!text) { box.innerHTML = '<p class="bad"><i>no track</i>No track found in this text. A track needs a start line, like <code>start 160 300</code>.</p>'; return; }
+  const note = capped ? '<p class="note">That text is very long, so only its first 256 KB were checked.</p>' : '';
+  if (!raw.trim()) { box.innerHTML = note; return; }
+  if (!text) { box.innerHTML = '<p class="bad"><i>no track</i>No track found in this text. A track needs a start line, like <code>start 160 300</code>.</p>' + note; return; }
   const t = res.track, n = text.split('\n').filter(l => (l = l.trim()) && l[0] !== '#').length;
   const rows = [...res.errors.map(e => ['error', e.line, e.msg]), ...(lint || []).map(l => [l.level, l.line, l.msg])];
   box.innerHTML = `<p class="${res.ok ? 'ok' : 'bad'}"><i>${res.ok ? 'ready' : 'fix first'}</i>${text.trim() === raw.trim() ? '' : 'Found in the reply: '}<b>“${esc(t.name || 'Untitled')}”</b> by ${esc(t.author || 'unknown')} · ${plural(n, 'statement')} · ${res.ok ? plural(t.segs.length, 'segment') : plural(res.errors.length, 'error')}</p>`
-    + (rows.length ? `<ul>${rows.map(([k, line, msg]) => `<li class="${k}"><i>${k}</i>${line ? `line ${line}: ` : ''}${esc(msg)}</li>`).join('')}</ul>` : '');
+    + (rows.length ? `<ul>${rows.map(([k, line, msg]) => `<li class="${k}"><i>${k}</i>${line ? `line ${line}: ` : ''}${esc(msg)}</li>`).join('')}</ul>` : '') + note;
 }
 
 // Thumbnails are drawn once per entry and reused while its text is unchanged.

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { deepStrictEqual } from 'node:assert';
 
 import { applyAction, isGameOver, parseTrack, REFERENCE_TRACK, runTrack, setup, validateAction } from '../logic.js';
-import { asciiMap, explain, extractTrack, report, toSvg } from '../src/diagnose.js';
+import { asciiMap, explain, extractTrack, lint as lintTrackOnly, report, toSvg } from '../src/diagnose.js';
 import { CHALLENGES, evaluate } from '../src/challenges.js';
 import { agentBrief } from '../src/prompt.js';
 import { TRACKS } from '../src/tracks.js';
@@ -183,6 +183,12 @@ check('lint caps the list at 12 and counts the rest', () => {
 check('lint is available when the track has errors', () => {
   const lint = lintOf('inkslide 1\nstart 300 280\nink 250 300 640 300\nink 643 301 1200 400\nbogus');
   expect(lint.length === 1 && lint[0].msg.startsWith('gap of 3.2 units'), JSON.stringify(lint));
+});
+
+check('lint-only helper matches report().lint on clean, invalid and warning tracks', () => {
+  const cases = [...texts.values(), INVALID, CLEAN, ...lintCases.map(c => c[1]), ''];
+  for (const text of cases) deepStrictEqual(lintTrackOnly(text).lint, report(text).lint);
+  return `${cases.length} inputs identical without simulating`;
 });
 
 for (const [file, rep] of reports) {
@@ -534,6 +540,19 @@ check('extractTrack keeps a mistyped statement between prose lines inside a fenc
   const got = extractTrack('```\nMy track:\nstart 300 280\nink: 250 300 1200 400\nflag 1100 375\nThat is all.\n```');
   expect(got === 'start 300 280\nink: 250 300 1200 400\nflag 1100 375', JSON.stringify(got));
 });
+
+for (const [name, reply, want, msg] of [
+  ['a capitalized start line without a header', 'Start 160 300\nink 100 340 900 600', 'Start 160 300\nink 100 340 900 600', 'unknown keyword "Start"'],
+  ['capitalized header and start', 'Inkslide 1\nname Cap\nStart 160 300\nink 100 340 900 600', 'Inkslide 1\nname Cap\nStart 160 300\nink 100 340 900 600', 'unknown keyword "Inkslide"'],
+  ['a capitalized start line inside a fence', 'Here:\n```\nStart 160 300\nink 100 340 900 600\n```', 'Start 160 300\nink 100 340 900 600', 'unknown keyword "Start"'],
+]) {
+  check(`extractTrack passes ${name} to the parser for a keyword error`, () => {
+    const got = extractTrack(reply);
+    expect(got === want, JSON.stringify(got));
+    const res = parseTrack(got);
+    expect(!res.ok && res.errors.some((e) => e.msg === msg), JSON.stringify(res.errors));
+  });
+}
 
 // ---------- CLI ----------
 

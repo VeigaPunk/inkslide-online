@@ -18,6 +18,28 @@ async function pipe(bytes, stream) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
+// A track is at most 131072 JS chars, which never exceeds 1 MiB in UTF-8. Decompress one chunk at a time and stop
+// as soon as the stream passes that bound, so a small zip-bomb link cannot expand into hundreds of megabytes.
+const MAX_TRACK_CHARS = 131072, MAX_LINK_BYTES = 1048576, MAX_B64_CHARS = 2097152;
+async function inflateBounded(bytes) {
+  const res = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  const reader = res.body.getReader(), chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_LINK_BYTES) { await reader.cancel(); return null; }
+      chunks.push(value);
+    }
+  } catch { return null; }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+  return out;
+}
+
 // "#track=z<deflate-raw base64url>" when CompressionStream exists, else "#track=p<base64url>".
 export async function trackToHash(text) {
   const bytes = enc.encode(text);
@@ -29,12 +51,16 @@ export async function trackToHash(text) {
 
 export async function hashToTrack(hash) {
   const m = /[#&]track=([zp])([A-Za-z0-9_-]+)/.exec(hash || '');
-  if (!m) return null;
+  if (!m || m[2].length > MAX_B64_CHARS) return null;
   try {
     const bytes = fromB64url(m[2]);
-    if (m[1] === 'p') return dec.decode(bytes);
-    if (typeof DecompressionStream !== 'function') return null;
-    return dec.decode(await pipe(bytes, new DecompressionStream('deflate-raw')));
+    if (bytes.length > MAX_LINK_BYTES) return null;
+    let raw = null;
+    if (m[1] === 'p') raw = bytes;
+    else if (typeof DecompressionStream === 'function') raw = await inflateBounded(bytes);
+    if (!raw) return null;
+    const text = dec.decode(raw);
+    return text.length <= MAX_TRACK_CHARS ? text : null;
   } catch { return null; }
 }
 
@@ -71,7 +97,7 @@ export function downloadText(name, text) {
 // Files from any editor: a leading BOM goes, and Windows (CRLF) or old Mac (CR) line endings become LF.
 export function readTextFile(file) {
   return new Promise((resolve, reject) => {
-    if (file.size > 262144) return reject(new Error('That file is too big for a track.'));
+    if (file.size > 1048576) return reject(new Error('That file is too big for a track (1 MB maximum).'));
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
     r.onerror = () => reject(r.error || new Error('Could not read the file.'));
